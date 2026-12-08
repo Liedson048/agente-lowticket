@@ -1,0 +1,248 @@
+<%# Licenciado para: araujoliedson048@gmail.com %>
+<% const titulo = "Conversas" %>
+<%- include("partials/cabecalho", { titulo }) %>
+
+<div class="inbox">
+
+  <!-- coluna da esquerda: quem está falando com você -->
+  <aside class="inbox-lista">
+    <div class="inbox-busca">
+      <form method="get" action="/conversas">
+        <input type="hidden" name="filtro" value="<%= filtro %>">
+        <input type="search" name="q" value="<%= busca %>" placeholder="Buscar nome ou telefone">
+      </form>
+      <div class="filtros">
+        <% [["todas","Todas"],["aguardando","Esperando"],["humano","Você assumiu"],["clientes","Clientes"]].forEach(function (a) { %>
+          <a href="/conversas?filtro=<%= a[0] %><%= busca ? '&q=' + encodeURIComponent(busca) : '' %>"
+             class="<%= filtro === a[0] ? 'ativo' : '' %>"><%= a[1] %></a>
+        <% }) %>
+      </div>
+    </div>
+
+    <div class="inbox-rolagem">
+      <% if (!lista.length) { %>
+        <div class="vazio" style="padding:34px 16px">
+          <div class="t"><%= busca ? "Nada encontrado" : "Nenhuma conversa" %></div>
+          <div class="d"><%= busca ? "Tente outro nome ou o telefone sem formatação." : "Quando alguém mandar mensagem, aparece aqui." %></div>
+        </div>
+      <% } %>
+      <% lista.forEach(function (item) { %>
+        <a class="inbox-item <%= c && c.chatId === item.chatId ? 'aberta' : '' %>"
+           href="/conversas/<%= encodeURIComponent(item.chatId) %><%= filtro !== 'todas' ? '?filtro=' + filtro : '' %>">
+          <div class="avatar"><%= (item.nome || item.telefone).slice(0, 2).toUpperCase() %></div>
+          <div class="quem">
+            <div class="linha1">
+              <span class="n"><%= item.nome || item.telefone %></span>
+              <span class="quando"><%= item.atividade ? new Date(item.atividade).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "" %></span>
+            </div>
+            <div class="linha2">
+              <span class="u">
+                <% if (item.ultimoAutor === "assistant") { %><span class="de">Você: </span><% } %>
+                <%= item.ultimaFala || "sem mensagem" %>
+              </span>
+              <% if (item.pausado) { %><span class="etiqueta espera">esperando</span><% } %>
+              <% if (!item.pausado && item.humanoAssumiu) { %><span class="etiqueta humano">assumida</span><% } %>
+              <% if (item.pagou || item.clienteAtivo) { %><span class="etiqueta cliente">cliente</span><% } %>
+            </div>
+          </div>
+        </a>
+      <% }) %>
+    </div>
+  </aside>
+
+  <!-- coluna da direita: a conversa aberta -->
+  <section class="inbox-conversa">
+    <% if (!c) { %>
+      <div class="vazio" style="margin:auto">
+        <div class="t">Escolha uma conversa</div>
+        <div class="d">Selecione alguém na lista para ler o histórico e responder por aqui.</div>
+      </div>
+    <% } else { %>
+      <header class="conversa-topo">
+        <div class="avatar"><%= (c.nome || c.telefone).slice(0, 2).toUpperCase() %></div>
+        <div class="quem">
+          <div class="n"><%= c.nome || c.telefone %></div>
+          <div class="u mono"><%= c.telefone %></div>
+        </div>
+        <div class="acoes-topo">
+          <% if (c.pausado) { %>
+            <span class="etiqueta espera">esperando você</span>
+            <form method="post" action="/conversas/<%= encodeURIComponent(c.chatId) %>/retomar">
+              <button class="botao fantasma" type="submit">Devolver ao agente</button>
+            </form>
+          <% } else if (c.humanoAssumiu) { %>
+            <span class="etiqueta humano">você assumiu</span>
+            <form method="post" action="/conversas/<%= encodeURIComponent(c.chatId) %>/retomar">
+              <button class="botao fantasma" type="submit">Devolver ao agente</button>
+            </form>
+          <% } else { %>
+            <span class="etiqueta">o agente está atendendo</span>
+          <% } %>
+        </div>
+      </header>
+
+      <% if (erroEnvio) { %><div class="erro" style="margin:12px 16px 0"><%= erroEnvio %></div><% } %>
+
+      <div class="fio-mensagens" id="fio" data-chat="<%= c.chatId %>"
+           data-ultimo="<%= c.historico.length ? (c.historico[c.historico.length-1].quando || 0) : 0 %>">
+        <% if (!c.historico.length) { %>
+          <div class="vazio"><div class="t">Sem mensagens</div><div class="d">Esta conversa ainda não tem histórico.</div></div>
+        <% } %>
+        <% c.historico.forEach(function (m) { %>
+          <% const sistema = /^\[/.test(String(m.texto || "")); %>
+          <div class="balao <%= sistema ? 'sistema' : (m.autor === 'assistant' ? 'nosso' : 'deles') %>">
+            <div class="txt"><%= m.texto %></div>
+            <div class="meta"><%= m.autor === "assistant" ? "enviado" : "recebido" %><% if (m.quando) { %> · <%= new Date(m.quando).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) %><% } %></div>
+          </div>
+        <% }) %>
+      </div>
+
+      <!-- barra de envio -->
+      <footer class="barra-envio">
+        <form class="linha-envio" method="post" action="/conversas/<%= encodeURIComponent(c.chatId) %>/enviar" id="formTexto">
+          <!-- anexo: imagem, áudio, vídeo ou documento -->
+          <label class="botao-icone" title="Anexar arquivo" for="arquivo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.4 11.05 12.25 20.2a5.5 5.5 0 0 1-7.78-7.78l9.2-9.19a3.67 3.67 0 0 1 5.18 5.18l-9.2 9.2a1.83 1.83 0 0 1-2.6-2.6l8.5-8.48"/></svg>
+          </label>
+
+          <textarea name="texto" id="campoTexto" rows="1" placeholder="Escreva uma mensagem" autocomplete="off"></textarea>
+
+          <button type="button" class="botao-icone" id="btGravar" title="Gravar áudio">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg>
+          </button>
+
+          <button type="submit" class="botao-enviar" title="Enviar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+          </button>
+        </form>
+
+        <div class="gravando" id="gravando" hidden>
+          <span class="bolinha"></span>
+          <span>Gravando <b id="tempoGravacao">0:00</b></span>
+          <button type="button" class="botao fantasma" id="btCancelar">Cancelar</button>
+          <button type="button" class="botao" id="btEnviarAudio">Enviar áudio</button>
+        </div>
+
+        <form method="post" action="/conversas/<%= encodeURIComponent(c.chatId) %>/midia"
+              enctype="multipart/form-data" id="formArquivo" hidden>
+          <input type="file" name="arquivo" id="arquivo" accept="image/*,audio/*,video/*,.pdf,.doc,.docx,.csv,.txt">
+        </form>
+      </footer>
+    <% } %>
+  </section>
+</div>
+
+<script>
+(function () {
+  var fio = document.getElementById("fio");
+  if (!fio) return;
+
+  // rolar pro fim ao abrir: quem entra numa conversa quer ver a última mensagem
+  var aoFim = function () { fio.scrollTop = fio.scrollHeight; };
+  aoFim();
+
+  // ---- enviar com Enter, quebrar linha com Shift+Enter ----
+  var campo = document.getElementById("campoTexto");
+  var formTexto = document.getElementById("formTexto");
+  campo.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (campo.value.trim()) formTexto.submit(); }
+  });
+  campo.addEventListener("input", function () {
+    campo.style.height = "auto";
+    campo.style.height = Math.min(campo.scrollHeight, 140) + "px";
+  });
+
+  // ---- anexo: escolher arquivo já envia ----
+  var arquivo = document.getElementById("arquivo");
+  arquivo.addEventListener("change", function () {
+    if (arquivo.files.length) document.getElementById("formArquivo").submit();
+  });
+
+  // ---- gravação de áudio no próprio navegador ----
+  var btGravar = document.getElementById("btGravar");
+  var painelGrav = document.getElementById("gravando");
+  var gravador = null, pedacos = [], relogio = null, inicio = 0;
+
+  function mostrarTempo() {
+    var s = Math.floor((Date.now() - inicio) / 1000);
+    document.getElementById("tempoGravacao").textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  }
+
+  function pararTudo() {
+    if (relogio) clearInterval(relogio);
+    if (gravador && gravador.state !== "inactive") gravador.stop();
+    if (gravador && gravador.stream) gravador.stream.getTracks().forEach(function (t) { t.stop(); });
+    painelGrav.hidden = true;
+    formTexto.hidden = false;
+  }
+
+  btGravar.addEventListener("click", async function () {
+    if (!navigator.mediaDevices || !window.MediaRecorder) {
+      alert("Seu navegador não permite gravar áudio. Use o anexo para mandar um arquivo.");
+      return;
+    }
+    try {
+      var stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      pedacos = [];
+      gravador = new MediaRecorder(stream);
+      gravador.ondataavailable = function (e) { if (e.data.size) pedacos.push(e.data); };
+      gravador.start();
+      inicio = Date.now();
+      mostrarTempo();
+      relogio = setInterval(mostrarTempo, 500);
+      formTexto.hidden = true;
+      painelGrav.hidden = false;
+    } catch (e) {
+      alert("Não consegui acessar o microfone. Verifique a permissão do navegador.");
+    }
+  });
+
+  document.getElementById("btCancelar").addEventListener("click", function () {
+    pedacos = [];
+    pararTudo();
+  });
+
+  document.getElementById("btEnviarAudio").addEventListener("click", function () {
+    if (!gravador) return;
+    gravador.addEventListener("stop", function () {
+      var blob = new Blob(pedacos, { type: gravador.mimeType || "audio/webm" });
+      var dados = new FormData();
+      dados.append("arquivo", blob, "audio.webm");
+      fetch(location.pathname.replace(/\/$/, "") + "/midia", { method: "POST", body: dados })
+        .then(function () { location.reload(); })
+        .catch(function () { alert("Não consegui enviar o áudio."); });
+    }, { once: true });
+    pararTudo();
+  });
+
+  // ---- mensagens novas sem recarregar a página ----
+  setInterval(function () {
+    var desde = fio.dataset.ultimo || 0;
+    fetch("/api/conversas/" + encodeURIComponent(fio.dataset.chat) + "/novidades?desde=" + desde)
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d.mensagens || !d.mensagens.length) return;
+        var perto = fio.scrollHeight - fio.scrollTop - fio.clientHeight < 120;
+        d.mensagens.forEach(function (m) {
+          var sistema = /^\[/.test(m.texto || "");
+          var div = document.createElement("div");
+          div.className = "balao " + (sistema ? "sistema" : m.autor === "assistant" ? "nosso" : "deles");
+          var txt = document.createElement("div");
+          txt.className = "txt";
+          txt.textContent = m.texto;
+          var meta = document.createElement("div");
+          meta.className = "meta";
+          meta.textContent = (m.autor === "assistant" ? "enviado" : "recebido") +
+            (m.quando ? " · " + new Date(m.quando).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "");
+          div.appendChild(txt); div.appendChild(meta);
+          fio.appendChild(div);
+          if (m.quando) fio.dataset.ultimo = m.quando;
+        });
+        if (perto) aoFim();
+      })
+      .catch(function () {});
+  }, 5000);
+})();
+</script>
+
+<%- include("partials/rodape") %>

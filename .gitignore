@@ -1,0 +1,9 @@
+# Licenciado para: araujoliedson048@gmail.com
+node_modules/
+data/
+.env
+.env.*
+negocio.md
+respostas-do-operador.log
+chat-costs.log
+*.log

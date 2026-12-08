@@ -1,0 +1,73 @@
+<%# Licenciado para: araujoliedson048@gmail.com %>
+<% const titulo = c.nome || c.telefone %>
+<%- include("partials/cabecalho", { titulo }) %>
+
+<div class="topo">
+  <div>
+    <h1><%= c.nome || c.telefone %></h1>
+    <p class="lead mono"><%= c.telefone %></p>
+  </div>
+  <div class="direita">
+    <a class="botao fantasma" href="/conversas">Voltar</a>
+    <% if (c.pausado) { %>
+      <form method="post" action="/conversas/<%= encodeURIComponent(c.chatId) %>/retomar">
+        <button class="botao" type="submit">Devolver ao agente</button>
+      </form>
+    <% } %>
+  </div>
+</div>
+
+<div class="conversa">
+  <section class="fio">
+    <% if (!c.historico.length) { %>
+      <div class="vazio">
+        <div class="t">Sem histórico</div>
+        <div class="d">Esta conversa ainda não tem mensagens registradas.</div>
+      </div>
+    <% } %>
+    <% c.historico.forEach(function (m) { %>
+      <% const sistema = /^\[/.test(String(m.texto || "")); %>
+      <div class="balao <%= sistema ? 'sistema' : (m.autor === 'assistant' ? 'nosso' : 'deles') %>">
+        <div class="txt"><%= m.texto %></div>
+        <div class="meta">
+          <%= m.autor === "assistant" ? "agente" : "contato" %><%
+          %><% if (m.quando) { %> · <%= new Date(m.quando).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) %><% } %>
+        </div>
+      </div>
+    <% }) %>
+  </section>
+
+  <aside class="ficha">
+    <h3>Situação</h3>
+    <dl>
+      <dt>Estado</dt>
+      <dd><%= c.atendidoNaMao ? "você assumiu — agente desligado aqui" : (c.pausado ? "esperando você" : "com o agente") %></dd>
+      <dt>Mensagens</dt><dd><%= c.historico.length %></dd>
+      <dt>Comprou</dt><dd><%= c.pagou ? "sim" : "não" %></dd>
+      <dt>Reunião</dt><dd><%= c.reuniao ? "marcada" : "não" %></dd>
+      <dt>Cliente ativo</dt><dd><%= c.clienteAtivo ? "sim" : "não" %></dd>
+    </dl>
+
+    <% if (c.observacao) { %>
+      <h3 style="margin-top:18px">Observação</h3>
+      <p style="font-size:13px;color:var(--dim)"><%= c.observacao %></p>
+    <% } %>
+
+    <% if (c.resumo) { %>
+      <h3 style="margin-top:18px">O que já foi conversado</h3>
+      <p style="font-size:13px;color:var(--dim)"><%= c.resumo %></p>
+    <% } %>
+
+    <% const chaves = Object.keys(c.perfil || {}); %>
+    <% if (chaves.length) { %>
+      <h3 style="margin-top:18px">O que o agente sabe</h3>
+      <dl>
+        <% chaves.forEach(function (k) { %>
+          <dt><%= k %></dt><dd><%= c.perfil[k] %></dd>
+        <% }) %>
+      </dl>
+    <% } %>
+  </aside>
+</div>
+
+<%- include("partials/rodape") %>

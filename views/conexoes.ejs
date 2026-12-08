@@ -1,0 +1,60 @@
+<%# Licenciado para: araujoliedson048@gmail.com %>
+<% const titulo = "Canais" %>
+<%- include("partials/cabecalho", { titulo }) %>
+
+<div class="topo">
+  <div>
+    <h1>Canais</h1>
+    <p class="lead">O que precisa estar de pé para o agente atender. Luz vermelha é o que está faltando.</p>
+  </div>
+</div>
+
+<section class="painel">
+  <header><h2>Estado de cada peça</h2></header>
+
+  <div class="conexao <%= c.whatsapp.ok ? 'ok' : 'falta' %>">
+    <span class="luz"></span>
+    <div class="oque"><div class="t">WhatsApp</div><div class="d">Por onde as mensagens entram e saem</div></div>
+    <span class="estado"><%= c.whatsapp.ok ? c.whatsapp.detalhe : "faltando" %></span>
+  </div>
+
+  <div class="conexao <%= c.ia.ok ? 'ok' : 'falta' %>">
+    <span class="luz"></span>
+    <div class="oque"><div class="t">Inteligência</div><div class="d">O modelo que entende e responde</div></div>
+    <span class="estado"><%= c.ia.ok ? c.ia.detalhe : "faltando" %></span>
+  </div>
+
+  <div class="conexao <%= c.conhecimento.ok ? 'ok' : 'falta' %>">
+    <span class="luz"></span>
+    <div class="oque"><div class="t">Base de conhecimento</div><div class="d">O que ele sabe sobre o seu negócio</div></div>
+    <span class="estado"><%= c.conhecimento.detalhe %></span>
+  </div>
+
+  <div class="conexao <%= c.agenda.ok ? 'ok' : 'falta' %>">
+    <span class="luz"></span>
+    <div class="oque"><div class="t">Agenda do Google</div><div class="d">Para marcar reunião sozinho, com link de chamada</div></div>
+    <span class="estado"><%= c.agenda.ok ? "conectada" : "não conectada" %></span>
+  </div>
+
+  <div class="conexao <%= c.pagamento.ok ? 'ok' : 'falta' %>">
+    <span class="luz"></span>
+    <div class="oque"><div class="t">Pagamento</div><div class="d">Para saber quem já comprou e parar de oferecer</div></div>
+    <span class="estado"><%= c.pagamento.detalhe %></span>
+  </div>
+</section>
+
+<section class="painel">
+  <header><h2>Endereço do webhook</h2></header>
+  <div style="padding:16px 18px">
+    <p style="font-size:13.5px;color:var(--dim);margin-bottom:10px">
+      Cole este endereço no painel do seu provedor de WhatsApp para que as mensagens cheguem no agente.
+    </p>
+    <input type="text" class="mono" readonly value="https://SEU-DOMINIO/webhook/<%= webhookSecret %>"
+           onclick="this.select()" style="font-size:13px">
+    <p style="font-size:12px;color:var(--dim-forte);margin-top:8px">
+      Troque SEU-DOMINIO pelo endereço onde este painel está instalado.
+    </p>
+  </div>
+</section>
+
+<%- include("partials/rodape") %>

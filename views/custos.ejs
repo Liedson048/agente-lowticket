@@ -1,0 +1,48 @@
+<%# Licenciado para: araujoliedson048@gmail.com %>
+<% const titulo = "Consumo" %>
+<%- include("partials/cabecalho", { titulo }) %>
+
+<div class="topo">
+  <div>
+    <h1>Consumo</h1>
+    <p class="lead">Quanto o agente gastou de inteligência artificial. Cada resposta, transcrição de áudio e leitura de imagem entra nesta conta.</p>
+  </div>
+</div>
+
+<div class="numeros">
+  <div class="num destaque">
+    <div class="v">US$ <%= custo.hoje.toFixed(2) %></div>
+    <div class="r">Hoje</div>
+  </div>
+  <div class="num">
+    <div class="v">US$ <%= custo.total.toFixed(2) %></div>
+    <div class="r">Acumulado</div>
+  </div>
+  <div class="num">
+    <div class="v"><%= custo.chamadas.toLocaleString("pt-BR") %></div>
+    <div class="r">Chamadas de IA</div>
+  </div>
+  <div class="num">
+    <div class="v">US$ <%= custo.chamadas ? (custo.total / custo.chamadas).toFixed(4) : "0.0000" %></div>
+    <div class="r">Média por chamada</div>
+  </div>
+</div>
+
+<section class="painel">
+  <header><h2>Últimas chamadas</h2><span class="conta">mais recentes primeiro</span></header>
+  <% if (!custo.linhas.length) { %>
+    <div class="vazio">
+      <div class="t">Nenhum custo registrado</div>
+      <div class="d">Assim que o agente responder a primeira mensagem, o custo aparece aqui.</div>
+    </div>
+  <% } else { %>
+    <% custo.linhas.slice(0, 60).forEach(function (l) { %>
+      <div class="linha-item">
+        <div class="quem"><div class="u mono"><%= new Date(l.data).toLocaleString("pt-BR") %></div></div>
+        <span class="quando">US$ <%= l.usd.toFixed(5) %></span>
+      </div>
+    <% }) %>
+  <% } %>
+</section>
+
+<%- include("partials/rodape") %>

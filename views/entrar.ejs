@@ -1,0 +1,31 @@
+<%# Licenciado para: araujoliedson048@gmail.com %>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrar · <%= marca.nome %> <%= marca.produto %></title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/estatico/painel.css">
+<style>:root { --acento: <%= marca.acento %>; }</style>
+</head>
+<body>
+<div class="entrada">
+  <form class="cartao" method="post" action="/entrar">
+    <div class="marca">
+      <div class="sigla"><%= marca.sigla %></div>
+      <div>
+        <div class="nome"><%= marca.nome %></div>
+        <div class="sub"><%= marca.produto.toUpperCase() %></div>
+      </div>
+    </div>
+    <% if (erro) { %><div class="erro"><%= erro %></div><% } %>
+    <label for="senha">Senha</label>
+    <input type="password" id="senha" name="senha" autofocus autocomplete="current-password">
+    <button class="botao" type="submit">Entrar</button>
+  </form>
+</div>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<%# Licenciado para: araujoliedson048@gmail.com %>
+<% const titulo = "Configuração" %>
+<%- include("partials/cabecalho", { titulo }) %>
+
+<div class="topo">
+  <div>
+    <h1>Configuração</h1>
+    <p class="lead">Tudo que o agente precisa para funcionar. Salvou, vale na próxima mensagem que chegar — não precisa reiniciar nada.</p>
+  </div>
+</div>
+
+<% if (salvo) { %><div class="aviso-ok">Configuração salva.</div><% } %>
+
+<% if (pendencias.length) { %>
+  <div class="erro">
+    <strong>O agente ainda não atende.</strong> Falta preencher: <%= pendencias.join(", ") %>.
+  </div>
+<% } %>
+
+<form method="post" action="/configuracao">
+  <% Object.keys(grupos).forEach(function (g) { %>
+    <section class="painel">
+      <header>
+        <h2><%= grupos[g].titulo %></h2>
+        <span class="conta"><%= grupos[g].texto %></span>
+      </header>
+      <div class="campos">
+        <% campos.filter(function (c) { return c.grupo === g }).forEach(function (c) { %>
+          <div class="campo">
+            <label for="<%= c.chave %>">
+              <%= c.rotulo %>
+              <% if (c.segredo && valores[c.chave].configurado) { %>
+                <span class="etiqueta cliente" style="margin-left:6px">configurado</span>
+              <% } %>
+            </label>
+
+            <% if (c.tipo === "cor") { %>
+              <div style="display:flex; gap:9px; align-items:center">
+                <input type="color" id="<%= c.chave %>" name="<%= c.chave %>"
+                       value="<%= valores[c.chave].valor || c.exemplo %>"
+                       style="width:52px; height:38px; padding:3px; cursor:pointer">
+                <input type="text" name="<%= c.chave %>_texto" class="mono"
+                       value="<%= valores[c.chave].valor || c.exemplo %>" readonly
+                       style="max-width:120px" aria-hidden="true" tabindex="-1">
+              </div>
+            <% } else if (c.segredo) { %>
+              <input type="password" id="<%= c.chave %>" name="<%= c.chave %>"
+                     placeholder="<%= valores[c.chave].configurado ? 'deixe em branco para manter' : 'ainda não preenchido' %>"
+                     autocomplete="new-password">
+            <% } else { %>
+              <input type="text" id="<%= c.chave %>" name="<%= c.chave %>"
+                     value="<%= valores[c.chave].valor %>" placeholder="<%= c.exemplo || '' %>">
+            <% } %>
+          </div>
+        <% }) %>
+      </div>
+    </section>
+  <% }) %>
+
+  <div style="display:flex; gap:10px; align-items:center; margin-bottom:40px">
+    <button class="botao" type="submit">Salvar configuração</button>
+    <span style="font-size:12.5px;color:var(--dim)">Campos de senha em branco mantêm o que já está guardado.</span>
+  </div>
+</form>
+
+<script>
+  // mantém o campo de texto ao lado do seletor de cor em sincronia
+  document.querySelectorAll('input[type="color"]').forEach(function (c) {
+    var texto = c.parentElement.querySelector('input[type="text"]');
+    c.addEventListener('input', function () { if (texto) texto.value = c.value.toUpperCase(); });
+  });
+</script>
+
+<%- include("partials/rodape") %>

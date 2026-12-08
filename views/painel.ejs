@@ -1,0 +1,120 @@
+<%# Licenciado para: araujoliedson048@gmail.com %>
+<% const titulo = "Painel" %>
+<%- include("partials/cabecalho", { titulo }) %>
+
+<div class="topo">
+  <div>
+    <h1>Painel</h1>
+    <p class="lead">O que o agente fez desde ontem — e o que precisa de você agora.</p>
+  </div>
+  <div class="direita">
+    <span class="status-vivo <%= agente.noAr ? '' : 'parado' %>">
+      <span class="ponto"></span>
+      <%= agente.noAr ? "No ar" : "Fora do ar" %>
+    </span>
+  </div>
+</div>
+
+<!-- A linha do plantão: cada bloco é uma hora das últimas 24. As horas de madrugada
+     acendem em âmbar, porque é justamente aí que ninguém estaria respondendo. -->
+<section class="plantao">
+  <header>
+    <h2>Últimas 24 horas</h2>
+    <span class="nota">
+      <% if (madrugada > 0) { %>
+        <b><%= madrugada %></b> <%= madrugada === 1 ? "conversa" : "conversas" %> entre meia-noite e 7h
+      <% } else { %>
+        Nenhuma conversa de madrugada neste período
+      <% } %>
+      · <%= r.mensagensHoje %> <%= r.mensagensHoje === 1 ? "mensagem" : "mensagens" %> hoje
+      · <%= r.conversasSemana %> na semana
+    </span>
+  </header>
+
+  <div class="horas">
+    <% horas.forEach(function (h, i) { %>
+      <div class="hora <%= h.qtd ? 'tem' : '' %> <%= h.hora < 7 ? 'madrugada' : '' %> <%= i === 23 ? 'agora' : '' %>"
+           style="height: <%= h.qtd ? Math.max(12, Math.round((h.qtd / pico) * 100)) : 4 %>%"
+           title="<%= String(h.hora).padStart(2,'0') %>h — <%= h.qtd %> conversa(s)"></div>
+    <% }) %>
+  </div>
+  <div class="eixo">
+    <% horas.forEach(function (h) { %><span><%= String(h.hora).padStart(2, "0") %></span><% }) %>
+  </div>
+</section>
+
+<div class="numeros">
+  <div class="num <%= r.aguardandoHumano ? 'destaque' : '' %>">
+    <div class="v"><%= r.aguardandoHumano %></div>
+    <div class="r">Esperando você</div>
+  </div>
+  <div class="num">
+    <div class="v"><%= r.conversasHoje %></div>
+    <div class="r">Conversas hoje</div>
+  </div>
+  <div class="num">
+    <div class="v"><%= r.reunioes %></div>
+    <div class="r">Reuniões marcadas</div>
+  </div>
+  <div class="num">
+    <div class="v"><%= r.totalContatos %></div>
+    <div class="r">Contatos no total</div>
+  </div>
+</div>
+
+<section class="painel">
+  <header>
+    <h2>Precisam de você</h2>
+    <span class="conta"><%= precisamDeVoce.length %></span>
+    <div class="direita"><a class="botao fantasma" href="/conversas?filtro=aguardando">Ver todas</a></div>
+  </header>
+
+  <% if (!precisamDeVoce.length) { %>
+    <div class="vazio">
+      <div class="t">Nada parado</div>
+      <div class="d">O agente está dando conta sozinho. Quando ele passar uma conversa pra você, ela aparece aqui.</div>
+    </div>
+  <% } else { %>
+    <% precisamDeVoce.forEach(function (c) { %>
+      <a class="linha-item" href="/conversas/<%= encodeURIComponent(c.chatId) %>">
+        <div class="avatar"><%= (c.nome || c.telefone).slice(0, 2).toUpperCase() %></div>
+        <div class="quem">
+          <div class="n"><%= c.nome || c.telefone %></div>
+          <div class="u"><%= c.ultimaFala || "sem mensagem registrada" %></div>
+        </div>
+        <span class="etiqueta espera">esperando</span>
+        <span class="quando"><%= c.atividade ? new Date(c.atividade).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—" %></span>
+      </a>
+    <% }) %>
+  <% } %>
+</section>
+
+<section class="painel">
+  <header>
+    <h2>Últimas conversas</h2>
+    <div class="direita"><a class="botao fantasma" href="/conversas">Ver todas</a></div>
+  </header>
+
+  <% if (!recentes.length) { %>
+    <div class="vazio">
+      <div class="t">Nenhuma conversa ainda</div>
+      <div class="d">Assim que alguém mandar mensagem no seu WhatsApp, a conversa aparece aqui — com tudo que o agente respondeu.</div>
+    </div>
+  <% } else { %>
+    <% recentes.forEach(function (c) { %>
+      <a class="linha-item" href="/conversas/<%= encodeURIComponent(c.chatId) %>">
+        <div class="avatar"><%= (c.nome || c.telefone).slice(0, 2).toUpperCase() %></div>
+        <div class="quem">
+          <div class="n"><%= c.nome || c.telefone %></div>
+          <div class="u"><%= c.ultimaFala || "sem mensagem registrada" %></div>
+        </div>
+        <% if (c.pagou) { %><span class="etiqueta cliente">cliente</span><% } %>
+        <% if (c.reuniao) { %><span class="etiqueta reuniao">reunião</span><% } %>
+        <% if (c.humanoAssumiu) { %><span class="etiqueta humano">você assumiu</span><% } %>
+        <span class="quando"><%= c.atividade ? new Date(c.atividade).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—" %></span>
+      </a>
+    <% }) %>
+  <% } %>
+</section>
+
+<%- include("partials/rodape") %>

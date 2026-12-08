@@ -1,0 +1,30 @@
+<%# Licenciado para: araujoliedson048@gmail.com %>
+<% const titulo = "Treinamento" %>
+<%- include("partials/cabecalho", { titulo }) %>
+
+<div class="topo">
+  <div>
+    <h1>Treinamento</h1>
+    <p class="lead">Tudo que o agente responde sobre o seu negócio sai daqui. Ele não inventa o que não está escrito nesta página — se faltar, ele diz que não sabe.</p>
+  </div>
+</div>
+
+<% if (salvo) { %><div class="aviso-ok">Salvo. O agente já usa esta versão na próxima mensagem que chegar.</div><% } %>
+
+<form method="post" action="/conhecimento">
+  <section class="painel">
+    <header>
+      <h2>Base de conhecimento</h2>
+      <span class="conta mono"><%= arquivo.split(/[\\/]/).pop() %></span>
+      <div class="direita"><button class="botao" type="submit">Salvar</button></div>
+    </header>
+    <div style="padding:16px 18px">
+      <textarea name="texto" spellcheck="false" placeholder="Escreva o que o agente precisa saber: o que você vende, preços, prazos, formas de pagamento, o que está incluso, e como responder as dúvidas mais comuns."><%= texto %></textarea>
+      <p style="font-size:12.5px;color:var(--dim);margin-top:10px">
+        Escreva como explicaria para um funcionário no primeiro dia. Preço, prazo e condição precisam estar exatos — é literalmente o que ele vai falar com o seu cliente.
+      </p>
+    </div>
+  </section>
+</form>
+
+<%- include("partials/rodape") %>
