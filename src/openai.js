@@ -46,6 +46,29 @@ function logCost(model, usage) {
   fs.appendFile(COST_LOG, line, () => {});
 }
 
+const LAST_ERROR_FILE = path.join(__dirname, "..", "data", "last-error.json");
+
+function saveLastError(model, err) {
+  try {
+    fs.mkdirSync(path.dirname(LAST_ERROR_FILE), { recursive: true });
+    fs.writeFileSync(
+      LAST_ERROR_FILE,
+      JSON.stringify(
+        {
+          at: new Date().toISOString(),
+          model,
+          status: err?.status || null,
+          code: err?.code || err?.error?.code || null,
+          message: err?.message || String(err),
+        },
+        null,
+        2
+      ),
+      "utf8"
+    );
+  } catch {}
+}
+
 async function chatCompletion(messages, tools, opts = {}) {
   const client = getClient();
   const model = opts.model || config.ia.chatModel;
@@ -57,12 +80,32 @@ async function chatCompletion(messages, tools, opts = {}) {
   if (tools && tools.length) {
     payload.tools = tools;
     payload.tool_choice = "auto";
-    payload.parallel_tool_calls = false;
   }
 
-  const response = await client.chat.completions.create(payload);
-  logCost(model, response.usage);
-  return response.choices[0].message;
+  try {
+    const response = await client.chat.completions.create(payload);
+    logCost(model, response.usage);
+    return response.choices[0].message;
+  } catch (err) {
+    const msg = String(err?.message || "");
+    const code = err?.error?.code || err?.code || "";
+    // Groq ocasionalmente retorna 400 tool_use_failed em modelos Llama/OSS:
+    // faz fallback automático sem tools para nunca deixar o lead sem resposta.
+    if (payload.tools && (code === "tool_use_failed" || msg.includes("tool_use_failed") || err?.status === 400)) {
+      console.warn(`[groq] tool_use_failed/400 com tools (${msg.slice(0, 140)}), tentando novamente sem tools...`);
+      try {
+        const retryPayload = { model, messages, temperature: opts.temperature ?? 0.5 };
+        const retryResp = await client.chat.completions.create(retryPayload);
+        logCost(model, retryResp.usage);
+        return retryResp.choices[0].message;
+      } catch (retryErr) {
+        saveLastError(model, retryErr);
+        throw retryErr;
+      }
+    }
+    saveLastError(model, err);
+    throw err;
+  }
 }
 
 async function toBuffer(fonte) {

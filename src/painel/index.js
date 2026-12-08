@@ -208,6 +208,17 @@ function criarPainel() {
     res.render("custos", { ...base(req), custo: dados.custos() });
   });
 
+  app.get("/api/ultimo-erro", (req, res) => {
+    const fs = require("fs");
+    const arq = path.join(__dirname, "..", "..", "data", "last-error.json");
+    if (!fs.existsSync(arq)) return res.json({ erro: null });
+    try {
+      return res.json(JSON.parse(fs.readFileSync(arq, "utf8")));
+    } catch {
+      return res.json({ erro: null });
+    }
+  });
+
   return app;
 }
 
