@@ -3,7 +3,8 @@ node_modules/
 data/
 .env
 .env.*
-negocio.md
+!.env.exemplo
+negocio.local.md
 respostas-do-operador.log
 chat-costs.log
 *.log
