@@ -33,6 +33,21 @@ function scheduleSave() {
   }, 500);
 }
 
+function getExistingContact(chatId) {
+  return state.contacts[chatId] || null;
+}
+
+function ativarContato(chatId, origem = "gatilho") {
+  const contact = getContact(chatId);
+  if (!contact.ativadoPorGatilho) {
+    contact.ativadoPorGatilho = true;
+    contact.ativadoOrigem = origem;
+    contact.ativadoEm = Date.now();
+    scheduleSave();
+  }
+  return contact;
+}
+
 function getContact(chatId) {
   if (!state.contacts[chatId]) {
     state.contacts[chatId] = {
@@ -253,6 +268,8 @@ function findByPhone(phone) {
 module.exports = {
   load,
   getContact,
+  getExistingContact,
+  ativarContato,
   appendHistory,
   setName,
   registerUserMessage,

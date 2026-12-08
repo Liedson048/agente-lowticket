@@ -60,6 +60,57 @@ module.exports = {
       .map((n) => n.replace(/\D/g, ""))
       .filter(Boolean);
   },
+  get gatilho() {
+    const padrao = [
+      "gostaria de saber mais sobre o material do ibge",
+      "material do ibge",
+      "material ibge",
+      "ibge",
+      "recenseador",
+      "recenseadora",
+      "censo",
+      "agropecuario",
+      "censo agro",
+      "cesgranrio",
+      "simulado",
+      "simulados",
+      "reta final",
+      "300 questoes",
+      "questoes comentadas",
+      "questoes ibge",
+      "edital 03/2026",
+      "edital ibge",
+      "edital",
+      "gabarito comentado",
+      "guia visual",
+      "amostra gratis",
+      "amostra ibge",
+      "apostila ibge",
+      "apostila",
+      "concurso ibge",
+      "prova do ibge",
+      "prova ibge",
+      "processo seletivo ibge",
+      "19,90",
+      "eduzz",
+      "conhecimentos tecnicos",
+    ].join(", ");
+    const bruto = v("palavrasGatilho", "GATILHO_PALAVRAS", padrao);
+    const palavras = bruto
+      .split(/[\n,;]+/)
+      .map((s) =>
+        s
+          .trim()
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+      )
+      .filter(Boolean);
+    return {
+      ativo: process.env.GATILHO_ATIVO !== "false",
+      palavras,
+    };
+  },
   get callLink() {
     return v("callLink", "CALL_LINK") || null;
   },

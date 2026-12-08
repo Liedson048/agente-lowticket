@@ -32,6 +32,12 @@ const CAMPOS = [
   { chave: "evolutionUrl", grupo: "whatsapp", rotulo: "URL da Evolution API v2", exemplo: "https://evo.seudominio.com" },
   { chave: "evolutionApiKey", grupo: "whatsapp", rotulo: "API Key da Evolution", segredo: true },
   { chave: "evolutionInstance", grupo: "whatsapp", rotulo: "Nome da instância", exemplo: "atendimento" },
+  {
+    chave: "palavrasGatilho",
+    grupo: "whatsapp",
+    rotulo: "Palavras-chave para ativar a IA (separadas por vírgula)",
+    exemplo: "ibge, simulado, recenseador, material do ibge, cesgranrio, reta final",
+  },
 
   { chave: "groqKey", grupo: "ia", rotulo: "Chave da Groq (gratuita)", segredo: true },
   { chave: "groqModelo", grupo: "ia", rotulo: "Modelo de chat", exemplo: "llama-3.3-70b-versatile" },

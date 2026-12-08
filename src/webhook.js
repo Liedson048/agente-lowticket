@@ -5,7 +5,39 @@ const config = require("./config");
 const debounce = require("./debounce");
 const evolution = require("./evolution");
 const handoff = require("./handoff");
+const store = require("./store");
 const { transcribeAudio, describeImage, describeDocument } = require("./openai");
+
+function normalizeText(str) {
+  return String(str || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
+// Detecta se a mensagem veio de anúncio Click-to-WhatsApp (Meta/Facebook/Instagram Ads)
+function isFromAd(data) {
+  const msg = data?.message || {};
+  const ctx =
+    msg.extendedTextMessage?.contextInfo ||
+    msg.imageMessage?.contextInfo ||
+    msg.videoMessage?.contextInfo ||
+    msg.documentMessage?.contextInfo ||
+    data?.contextInfo ||
+    null;
+  if (!ctx) return false;
+  if (ctx.externalAdReply) return true;
+  if (ctx.entryPointConversionSource && /ad|ctwa|fb|instagram/i.test(ctx.entryPointConversionSource)) return true;
+  if (ctx.conversionSource && /ad|fb|instagram/i.test(ctx.conversionSource)) return true;
+  return false;
+}
+
+function matchesTriggerKeyword(text) {
+  const norm = normalizeText(text);
+  if (!norm) return false;
+  const palavras = config.gatilho.palavras || [];
+  return palavras.some((p) => p && norm.includes(p));
+}
 
 const router = express.Router();
 
@@ -154,7 +186,9 @@ router.post("/", async (req, res) => {
     if (key.fromMe) {
       // Se foi enviada pelo próprio bot via API, ignora para evitar loop
       if (evolution.wasSentByBot(messageId)) return;
-      // Caso contrário, um humano respondeu pelo celular/WhatsApp Web -> desliga o bot nesta conversa
+      // Só registra handoff para conversas que o agente já estava atendendo,
+      // evitando poluir o painel com conversas pessoais/de trabalho.
+      if (!store.getExistingContact(chatId)) return;
       const texto = extractText(data.message);
       if (texto) handoff.registrarRespostaHumana(chatId, texto);
       return;
@@ -167,12 +201,36 @@ router.post("/", async (req, res) => {
     }
 
     const senderName = data.pushName || null;
+    const textPreview = extractText(data.message);
+    const media = extractMedia(data);
+    const textoParaGatilho = textPreview || media?.caption || "";
 
-    // Confirmação de leitura ("visto" azul)
+    // FILTRO DE ATIVAÇÃO (protege número pessoal/trabalho):
+    // Só responde conversas já ativadas OU conversas novas que venham de anúncio (CTWA)
+    // ou contenham uma das palavras-chave do produto. Contatos comuns ficam 100% ignorados
+    // em silêncio (sem visto azul, sem digitando e sem poluir o painel).
+    const existing = store.getExistingContact(chatId);
+    if (existing?.atendimentoManual) {
+      // Humano já assumiu essa conversa antes — apenas registra se já existia, sem reativar
+      if (textPreview) store.appendHistory(chatId, "user", textPreview);
+      return;
+    }
+
+    if (config.gatilho.ativo && !existing?.ativadoPorGatilho) {
+      const veioDeAnuncio = isFromAd(data);
+      const bateuPalavra = matchesTriggerKeyword(textoParaGatilho);
+      if (!veioDeAnuncio && !bateuPalavra) {
+        console.log(`[gatilho] ignorado (contato comum fora do gatilho): ${chatId}`);
+        return;
+      }
+      store.ativarContato(chatId, veioDeAnuncio ? "anuncio" : "palavra-chave");
+      console.log(`[gatilho] contato ATIVADO (${veioDeAnuncio ? "anúncio" : "palavra-chave"}): ${chatId}`);
+    }
+
+    // Confirmação de leitura ("visto" azul) — só depois de passar pelo filtro!
     if (messageId) evolution.markRead(key).catch(() => {});
 
     // Mídia (áudio, imagem, documento, figurinha, vídeo)
-    const media = extractMedia(data);
     if (media) {
       if (media.category === "sticker") {
         debounce.pushText(chatId, number, "[a pessoa enviou uma figurinha]", senderName);
