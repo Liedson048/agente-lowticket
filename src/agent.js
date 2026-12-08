@@ -83,14 +83,12 @@ const enginePrompt = () => `
   moderação (no máximo 1 por mensagem, e nem toda mensagem precisa de um).
 - Assim que souber o caminho, AJA — não fique confirmando de novo.${temOferta() ? `
 - NUNCA peça permissão pra mandar o link da oferta ("quer que eu te envie o link?"). Se a pessoa quer
-  comprar, pergunta preço, pergunta como compra, ou reclama do preço — chame enviar_link_oferta DIRETO, na
-  mesma resposta. IMPORTANTE: "direto" é sobre não perguntar de novo, não é sobre mandar o link mudo — a
-  ferramenta SÓ manda o bloco fixo do link/preço, então sempre que chamar enviar_link_oferta, escreva TAMBÉM
-  um texto curto seu (1-2 frases) na mesma resposta, conectando com o que você já sabe da pessoa.
-- CUIDADO com "ok", "sim", "beleza", "tá bom" isolados — NUNCA chame enviar_link_oferta só por causa dessas
-  palavras curtas. Elas normalmente confirmam a ÚLTIMA coisa que você falou (ex.: horário de call que você
-  acabou de anotar), não um pedido de compra do nada. Antes de chamar, confira: a última coisa discutida
-  precisa ser mesmo a oferta/preço/compra/link — se foi agendamento, "ok" confirma o agendamento, ponto final.
+  comprar, pergunta preço, pergunta como compra, ou reclama do preço — já mande o link direto na mesma
+  resposta (${config.oferta.link}). IMPORTANTE: NUNCA escreva JSON, "role", "function_call" nem nomes
+  técnicos de ferramenta (como "enviar_link_oferta") no texto da mensagem! Escreva apenas português normal
+  de WhatsApp e a URL pura (${config.oferta.link}).
+- CUIDADO com "ok", "sim", "beleza", "tá bom" isolados — NUNCA mande o link de compra do nada se a última
+  coisa discutida não tiver relação com o produto/preço/compra.
 - Objeção de preço/desconto NÃO é motivo pra segurar o link. Responde a objeção em 1-2 frases (sem inventar
   desconto, o preço é fixo) e manda o link junto — deixa a pessoa decidir vendo o link.` : ""}
 - RITMO do agendar_call — NÃO chame na primeira mensagem. Antes de chamar, você precisa: (1) saber o que a
@@ -498,6 +496,45 @@ async function processMessage(chatId, number, text, { senderName } = {}) {
   }
 }
 
+function sanitizarResposta(raw) {
+  let texto = String(raw || "").trim();
+  let pediuCheckout = false;
+
+  // 1) Se o modelo vazou um objeto JSON ({ "role": "assistant", "content": "...", "function_call": ... })
+  if (texto.startsWith("{") && texto.endsWith("}")) {
+    try {
+      const obj = JSON.parse(texto);
+      if (typeof obj.content === "string") texto = obj.content.trim();
+      const fnName = obj.function_call?.name || obj.tool_calls?.[0]?.function?.name || "";
+      if (fnName === "enviar_link_oferta") pediuCheckout = true;
+    } catch {
+      // tenta extrair "content": "..." via regex se o JSON estiver quebrado
+      const m = texto.match(/"content"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+      if (m) {
+        if (texto.includes("enviar_link_oferta")) pediuCheckout = true;
+        texto = m[1].replace(/\\n/g, "\n").replace(/\\"/g, '"').trim();
+      }
+    }
+  }
+
+  // 2) Se o modelo escreveu o nome técnico da ferramenta no meio do texto
+  if (/\benviar_link_oferta\b/i.test(texto)) {
+    pediuCheckout = true;
+    texto = texto.replace(/[`*_]*\benviar_link_oferta\b\s*(\(\s*\))?[`*_]*/gi, "").trim();
+  }
+  texto = texto
+    .replace(/[`*_]*\b(salvar_fato|transfer_human|agendar_call|checar_horarios)\b\s*(\([^)]*\))?[`*_]*/gi, "")
+    .trim();
+
+  // 3) Converte markdown **negrito** para negrito nativo do WhatsApp (*negrito*)
+  texto = texto.replace(/\*\*(.+?)\*\*/g, "*$1*");
+
+  // 4) Limpa linhas vazias sobrando
+  texto = texto.replace(/\n{3,}/g, "\n\n").trim();
+
+  return { texto, pediuCheckout };
+}
+
 async function handleTurn(chatId, number, contact, gapMs) {
   const baseMessages = buildMessages(contact, gapMs);
   let message = await chatCompletion(baseMessages, buildTools());
@@ -605,9 +642,10 @@ async function handleTurn(chatId, number, contact, gapMs) {
   }
 
   if (checkoutCall && temOferta()) {
-    if (message.content?.trim()) {
-      await uazapi.sendText(number, message.content.trim());
-      store.appendHistory(chatId, "assistant", message.content.trim());
+    const { texto: introLimpo } = sanitizarResposta(message.content);
+    if (introLimpo) {
+      await uazapi.sendText(number, introLimpo);
+      store.appendHistory(chatId, "assistant", introLimpo);
     }
     const link = checkoutMessage();
     await uazapi.sendText(number, link);
@@ -616,9 +654,20 @@ async function handleTurn(chatId, number, contact, gapMs) {
     return;
   }
 
-  const reply = message.content?.trim() || "Desculpa, posso repetir? Não entendi direito — me conta de novo o que você precisa 🙂";
+  const { texto: replyLimpo, pediuCheckout } = sanitizarResposta(message.content);
+  const reply = replyLimpo || "Desculpa, posso repetir? Não entendi direito — me conta de novo o que você precisa 🙂";
   await uazapi.sendText(number, reply);
   store.appendHistory(chatId, "assistant", reply);
+
+  // Se o modelo tentou chamar enviar_link_oferta escrevendo no texto/JSON, envia o bloco do link real agora
+  if (pediuCheckout && temOferta() && !reply.includes(config.oferta.link)) {
+    const link = checkoutMessage();
+    await uazapi.sendText(number, link);
+    store.appendHistory(chatId, "assistant", link);
+    store.markCheckoutSent(chatId);
+  } else if (temOferta() && reply.includes(config.oferta.link)) {
+    store.markCheckoutSent(chatId);
+  }
 }
 
 module.exports = {

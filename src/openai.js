@@ -90,11 +90,22 @@ async function chatCompletion(messages, tools, opts = {}) {
     const msg = String(err?.message || "");
     const code = err?.error?.code || err?.code || "";
     // Groq ocasionalmente retorna 400 tool_use_failed em modelos Llama/OSS:
-    // faz fallback automático sem tools para nunca deixar o lead sem resposta.
+    // faz fallback automático sem tools, instruindo a responder em texto puro de WhatsApp.
     if (payload.tools && (code === "tool_use_failed" || msg.includes("tool_use_failed") || err?.status === 400)) {
       console.warn(`[groq] tool_use_failed/400 com tools (${msg.slice(0, 140)}), tentando novamente sem tools...`);
       try {
-        const retryPayload = { model, messages, temperature: opts.temperature ?? 0.5 };
+        const avisoSemTools = {
+          role: "system",
+          content:
+            "IMPORTANTE: responda SOMENTE em texto normal de WhatsApp em português. " +
+            "NUNCA escreva JSON, chaves {}, 'role', 'function_call' ou nomes de funções como 'enviar_link_oferta'. " +
+            (config.oferta.link ? `Quando for mandar o link de compra, escreva diretamente a URL: ${config.oferta.link}` : ""),
+        };
+        const retryPayload = {
+          model,
+          messages: [...messages, avisoSemTools],
+          temperature: opts.temperature ?? 0.5,
+        };
         const retryResp = await client.chat.completions.create(retryPayload);
         logCost(model, retryResp.usage);
         return retryResp.choices[0].message;
