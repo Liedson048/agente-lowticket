@@ -111,11 +111,9 @@ router.post("/", async (req, res) => {
   try {
     const body = req.body || {};
 
-    // Validação opcional da apikey enviada no payload da Evolution
-    if (body.apikey && config.evolution.apiKey && body.apikey !== config.evolution.apiKey) {
-      console.error("[webhook] payload REJEITADO: apikey inválida.");
-      return;
-    }
+    // Nota: na Evolution API v2.3+, body.apikey vem como o hash da instância (diferente da
+    // API Key global usada nas chamadas REST). A autenticação do endpoint é garantida pelo
+    // segredo na URL (/webhook/<WEBHOOK_SECRET>) e pelo nome da instância.
 
     // Só processa eventos de nova mensagem (messages.upsert / MESSAGES_UPSERT)
     const event = String(body.event || "").toLowerCase().replace("_", ".");
@@ -123,6 +121,7 @@ router.post("/", async (req, res) => {
 
     // Se a instância configurada não bater, ignora
     if (body.instance && config.evolution.instance && body.instance !== config.evolution.instance) {
+      console.log(`[webhook] instância ignorada: ${body.instance} (esperada: ${config.evolution.instance})`);
       return;
     }
 
