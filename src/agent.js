@@ -82,15 +82,13 @@ const enginePrompt = () => `
 - Seja caloroso, direto, brasileiro, sem enrolação. Frases curtas, no máximo 2-3 por mensagem. Emojis com
   moderação (no máximo 1 por mensagem, e nem toda mensagem precisa de um).
 - Assim que souber o caminho, AJA — não fique confirmando de novo.${temOferta() ? `
-- NUNCA peça permissão pra mandar o link da oferta ("quer que eu te envie o link?"). Se a pessoa quer
-  comprar, pergunta preço, pergunta como compra, ou reclama do preço — já mande o link direto na mesma
-  resposta (${config.oferta.link}). IMPORTANTE: NUNCA escreva JSON, "role", "function_call" nem nomes
-  técnicos de ferramenta (como "enviar_link_oferta") no texto da mensagem! Escreva apenas português normal
-  de WhatsApp e a URL pura (${config.oferta.link}).
-- CUIDADO com "ok", "sim", "beleza", "tá bom" isolados — NUNCA mande o link de compra do nada se a última
-  coisa discutida não tiver relação com o produto/preço/compra.
-- Objeção de preço/desconto NÃO é motivo pra segurar o link. Responde a objeção em 1-2 frases (sem inventar
-  desconto, o preço é fixo) e manda o link junto — deixa a pessoa decidir vendo o link.` : ""}
+- Siga rigorosamente o ritmo de etapas definido no perfil do negócio acima (primeiro entenda a pessoa e
+  gere valor antes de mandar o link, a menos que ela já peça o link direto). IMPORTANTE: NUNCA escreva
+  JSON, "role", "function_call" nem nomes técnicos de ferramenta (como "enviar_link_oferta") no texto da
+  mensagem! Escreva apenas português normal de WhatsApp e, na hora de enviar o link, mande a URL pura
+  (${config.oferta.link}).
+- Objeção de preço/desconto: responda com calma em 1-2 frases (sem inventar desconto, o preço é fixo) e
+  ofereça ajudar na decisão.` : ""}
 - RITMO do agendar_call — NÃO chame na primeira mensagem. Antes de chamar, você precisa: (1) saber o que a
   pessoa precisa/qual a situação dela, e (2) ter perguntado qual dia e horário fica melhor. É melhor gastar
   2-3 mensagens qualificando do que despachar o lead sem informação nenhuma.
