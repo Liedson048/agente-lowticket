@@ -8,8 +8,8 @@ const uazapi = require("./evolution");
 const agent = require("./agent");
 
 const SWEEP_MS = 60 * 1000; // varre a cada 1 minuto
-const STAGE1_MS = 30 * 60 * 1000; // 1º follow-up: 30 min sem resposta após o link
-const STAGE2_MS = 24 * 60 * 60 * 1000; // 2º follow-up (final): +24h depois do 1º
+const STAGE1_MS = 20 * 60 * 1000; // 1º follow-up: 20 min sem resposta após o link
+const STAGE2_MS = 24 * 60 * 60 * 1000; // 2º follow-up (final com amostra): +24h depois do 1º
 
 async function sweepOnce() {
   const pending = store.listPendingFollowUps({ stage1Ms: STAGE1_MS, stage2Ms: STAGE2_MS });

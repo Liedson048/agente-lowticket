@@ -269,33 +269,26 @@ function buildTools() {
 }
 
 function checkoutMessage() {
-  const nome = config.oferta.nome || "nossa oferta";
+  const nome = config.oferta.nome || "Reta Final IBGE Recenseador (300 Questões Comentadas)";
   const preco = config.oferta.price ? `\n💰 Valor: ${config.oferta.price}` : "";
-  return `Show! Aqui está o acesso a ${nome} 🚀
-${preco}
+  return `Aqui está o link pra garantir o *${nome}* agora 🚀${preco}
 🔗 ${config.oferta.link}
 
-Qualquer dúvida, é só chamar aqui mesmo!`;
+Conseguiu abrir certinho aí? Qualquer dúvida sobre o material ou pagamento, só me chamar aqui!`;
 }
 
 function followUpMessage1() {
-  const nome = config.oferta.nome || "a oferta";
-  return `Oi! Vi que você ainda não finalizou ${nome} ⏳
+  return `Opa! Conseguiu abrir o link da Eduzz certinho? 😊
 
-Se ficou alguma dúvida, me conta que eu te ajudo. Se quiser garantir:
-🔗 ${config.oferta.link}
-
-Tô por aqui 🙏`;
+Se ficou alguma dúvida sobre pagamento no Pix/cartão ou como chegam os PDFs das 300 questões comentadas, pode me chamar aqui!`;
 }
 
 function followUpMessage2() {
-  const nome = config.oferta.nome || "a oferta";
-  return `Só passando pra saber se ficou alguma dúvida sobre ${nome} 💬
+  return `Passando rapidinho só pra deixar uma amostra grátis de 11 páginas das questões comentadas pra você ver a qualidade antes de decidir:
+https://retafinalibge.vercel.app/assets/amostra-ibge-v2.pdf
 
-Se quiser começar:
-🔗 ${config.oferta.link}
-
-Se não for o momento certo agora, sem problema — fico à disposição quando precisar 🙏`;
+Se curtir e quiser liberar o material completo com as 300 questões comentadas (R$ 19,90 e 7 dias de garantia):
+🔗 ${config.oferta.link} 🙏`;
 }
 
 function callMessage(booked, horarioPreferido) {

@@ -1,12 +1,9 @@
 // Licenciado para: araujoliedson048@gmail.com
 const agent = require("./agent");
 
-// Buffer maior: pessoa no WhatsApp costuma mandar a ideia em 2-3 mensagens picadas ("oi" /
-// "queria saber do curso" / "quanto custa?"). Com 2.5s o bot respondia a primeira e já atropelava
-// as seguintes. 8s dá mais margem — 6s ainda deixava passar gente que digita mais devagar
-// (ex.: "sim" seguido de "quero começar do zero" 14s depois, cada um virando turno separado
-// e o bot repetindo a pergunta que tinha acabado de fazer).
-const DEBOUNCE_MS = 8000;
+// Buffer de 4s: agrupa mensagens picadas rápidas ("oi" + "quero saber") sem deixar o lead
+// de anúncio X1 esperando tempo demais pra ver o "digitando...".
+const DEBOUNCE_MS = 4000;
 const chats = new Map();
 
 function getEntry(chatId) {
